@@ -29,6 +29,7 @@ I gave a brief (3min) talk of how it works at COSCUP 2025, it's hosted on their 
 With the randomization optimizations it can render an iPhone almost useless with a single ESP32 (a new notification as soon as you close the old one).
 
 Confirmed on:
+* iPhone 15 (running iOS 27.2)
 * iPhone 15 (running iOS 17.1.2)
 * iPhone 14 Pro Max (running iOS 17.2 b3) (See #19)
 * iPhone 14 Pro (running iOS 16.6.1)
@@ -36,7 +37,8 @@ Confirmed on:
 * iPhone 11 (running iOS 16.6.1)
 * iPhone X (running iOS 14.8 (18H17)) - only "AppleTV Keyboard", "TV Color Balance", "AppleTV Setup", "AppleTV Homekit Setup", "AppleTV New User".
 * iPad Pro 11 (running iPadOS 17.3 (21D50))
-
+* iPad 10th gen (running iPadOS 26.6.2)
+  
 Not working on:
 * iPhone 4S (running iOS 10.3 (14E277))
 
