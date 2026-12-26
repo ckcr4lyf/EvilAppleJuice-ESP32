@@ -62,8 +62,17 @@ void setup() {
   pAdvertising = pServer->getAdvertising();
 
   // seems we need to init it with an address in setup() step.
+#if defined(CONFIG_NIMBLE_ENABLED)
+  // Arduino-ESP32 3.3.x uses NimBLE for BLE by default.
+  // NimBLE expects addresses little-endian (MSB at index 5), so reverse the
+  // literal to keep FE:ED:C0:FF:EE:69 with valid random-address top bits.
+  esp_bd_addr_t null_addr = {0x69, 0xEE, 0xFF, 0xC0, 0xED, 0xFE};
+  BLEDevice::setOwnAddr(null_addr);
+  BLEDevice::setOwnAddrType(BLE_OWN_ADDR_RANDOM);
+#else
   esp_bd_addr_t null_addr = {0xFE, 0xED, 0xC0, 0xFF, 0xEE, 0x69};
   pAdvertising->setDeviceAddress(null_addr, BLE_ADDR_TYPE_RANDOM);
+#endif
 }
 
 void resetMode(){
@@ -144,14 +153,17 @@ void loop() {
   esp_bd_addr_t dummy_addr = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
   for (int i = 0; i < 6; i++){
     dummy_addr[i] = random(256);
-
-    // It seems for some reason first 4 bits
-    // Need to be high (aka 0b1111), so we 
-    // OR with 0xF0
-    if (i == 0){
-      dummy_addr[i] |= 0xF0;
-    }
   }
+
+  // It seems for some reason first 4 bits
+  // Need to be high (aka 0b1111), so we
+  // OR with 0xF0. NimBLE addresses are little-endian,
+  // so the MSB is at index 5 instead of 0.
+#if defined(CONFIG_NIMBLE_ENABLED)
+  dummy_addr[5] |= 0xF0;
+#else
+  dummy_addr[0] |= 0xF0;
+#endif
 
   BLEAdvertisementData oAdvertisementData = BLEAdvertisementData();
 
@@ -202,6 +214,21 @@ void loop() {
   */
   
   int adv_type_choice = random(3);
+#if defined(CONFIG_NIMBLE_ENABLED)
+  // NimBLE picks the legacy advertising PDU from conn_mode/disc_mode:
+  // UND -> ADV_IND, NON + scan response -> ADV_SCAN_IND,
+  // NON without scan response -> ADV_NONCONN_IND.
+  if (adv_type_choice == 0){
+    pAdvertising->setScanResponse(true);
+    pAdvertising->setAdvertisementType(BLE_GAP_CONN_MODE_UND); // ADV_TYPE_IND
+  } else if (adv_type_choice == 1){
+    pAdvertising->setScanResponse(true);
+    pAdvertising->setAdvertisementType(BLE_GAP_CONN_MODE_NON); // ADV_TYPE_SCAN_IND
+  } else {
+    pAdvertising->setScanResponse(false);
+    pAdvertising->setAdvertisementType(BLE_GAP_CONN_MODE_NON); // ADV_TYPE_NONCONN_IND
+  }
+#else
   if (adv_type_choice == 0){
     pAdvertising->setAdvertisementType(ADV_TYPE_IND);
   } else if (adv_type_choice == 1){
@@ -209,9 +236,14 @@ void loop() {
   } else {
     pAdvertising->setAdvertisementType(ADV_TYPE_NONCONN_IND);
   }
+#endif
 
   // Set the device address, advertisement data
+#if defined(CONFIG_NIMBLE_ENABLED)
+  BLEDevice::setOwnAddr(dummy_addr);
+#else
   pAdvertising->setDeviceAddress(dummy_addr, BLE_ADDR_TYPE_RANDOM);
+#endif
   pAdvertising->setAdvertisementData(oAdvertisementData);
   
   // Set advertising interval
